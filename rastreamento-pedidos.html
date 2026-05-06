@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Rastreamento de Pedidos</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#F7F6F2;--surface:#fff;--border:#E3E1D9;--border2:#C9C7BE;
+    --text:#1A1A18;--text2:#6B6A64;--text3:#9E9C96;
+    --blue:#185FA5;--blue-light:#E6F1FB;--blue-dark:#0C447C;
+    --green:#1D9E75;--green-light:#E1F5EE;--green-dark:#0F6E56;
+    --red:#A32D2D;--red-light:#FCEBEB;
+    --amber:#BA7517;--amber-light:#FAEEDA;
+    --purple:#6B3FA0;--purple-light:#F0E8FB;
+  }
+  body{font-family:'Inter',sans-serif;background:var(--bg);min-height:100vh;color:var(--text)}
+  nav{background:var(--surface);border-bottom:0.5px solid var(--border);padding:0 2rem;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+  .brand{font-family:'Sora',sans-serif;font-size:16px;font-weight:600;color:var(--text)}
+  .brand span{color:var(--blue)}
+  .nav-links{display:flex;gap:6px}
+  .nav-btn{font-family:'Inter',sans-serif;font-size:13px;font-weight:500;padding:6px 14px;border-radius:8px;border:0.5px solid var(--border2);background:transparent;color:var(--text2);cursor:pointer;transition:.15s}
+  .nav-btn:hover{background:var(--bg)}
+  .nav-btn.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .page{display:none;padding:2.5rem 1rem;min-height:calc(100vh - 56px)}
+  .page.active{display:block}
+  .container{max-width:580px;margin:0 auto}
+  .wide{max-width:960px;margin:0 auto}
+  .hero{text-align:center;margin-bottom:2rem}
+  .hero h1{font-family:'Sora',sans-serif;font-size:26px;font-weight:700;margin-bottom:6px}
+  .hero p{font-size:14px;color:var(--text2)}
+  .card{background:var(--surface);border-radius:14px;border:0.5px solid var(--border);padding:1.5rem;margin-bottom:1.25rem}
+  .lbl{display:block;font-size:13px;font-weight:500;color:var(--text2);margin-bottom:6px}
+  input[type=text],input[type=password],select,textarea{width:100%;font-family:'Inter',sans-serif;font-size:14px;padding:0 12px;height:42px;border-radius:8px;border:0.5px solid var(--border2);background:var(--bg);color:var(--text);outline:none;transition:.15s}
+  textarea{height:72px;padding:10px 12px;resize:vertical}
+  input:focus,select:focus,textarea:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 3px rgba(24,95,165,.1)}
+  select{cursor:pointer}
+  .input-row{display:flex;gap:10px}
+  .input-row input{flex:1}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .form-grid .full{grid-column:1/-1}
+  .form-row{margin-bottom:14px}
+  .btn{font-family:'Inter',sans-serif;font-size:14px;font-weight:500;padding:0 18px;height:42px;border-radius:8px;border:none;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .btn-primary{background:var(--blue);color:#fff}.btn-primary:hover{background:var(--blue-dark)}
+  .btn-secondary{background:transparent;border:0.5px solid var(--border2);color:var(--text2)}.btn-secondary:hover{background:var(--bg)}
+  .btn-danger{background:transparent;border:0.5px solid #F7C1C1;color:var(--red)}.btn-danger:hover{background:var(--red-light)}
+  .btn-green{background:var(--green);color:#fff}.btn-green:hover{background:var(--green-dark)}
+  .btn-sm{height:30px;font-size:12px;padding:0 10px;border-radius:6px}
+  .alert{padding:12px 16px;border-radius:8px;font-size:14px;margin-bottom:1rem;display:none}
+  .alert-error{background:var(--red-light);border:0.5px solid #F7C1C1;color:var(--red)}
+  .alert-success{background:var(--green-light);border:0.5px solid #9FE1CB;color:var(--green-dark)}
+  .timeline{display:flex;flex-direction:column}
+  .step{display:flex;gap:14px}
+  .step-left{display:flex;flex-direction:column;align-items:center;width:24px;flex-shrink:0}
+  .dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--border2);background:var(--bg);flex-shrink:0;display:flex;align-items:center;justify-content:center;position:relative;z-index:1}
+  .dot.done{background:var(--blue);border-color:var(--blue)}.dot.done::after{content:'checkmark';color:#fff;font-size:10px;font-weight:700;content:'\2713'}
+  .dot.active{background:#fff;border-color:var(--blue);box-shadow:0 0 0 4px rgba(24,95,165,.12)}.dot.active::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--blue);position:absolute}
+  .line{flex:1;width:2px;background:var(--border);margin:2px 0}.line.done{background:var(--blue)}
+  .step-right{padding:1px 0 18px}
+  .step-label{font-size:14px;color:var(--text3)}.step-label.active{color:var(--text);font-weight:500}.step-label.done{color:var(--text2)}
+  .step-sub{font-size:12px;color:var(--text3);margin-top:2px}.step-sub.active{color:var(--text2)}
+  .step-date{font-size:11px;color:var(--text3);margin-top:2px}
+  .posted-box{background:var(--blue-light);border:0.5px solid #B5D4F4;border-radius:8px;padding:10px 14px;margin-top:8px;font-size:13px;color:var(--blue-dark)}
+  .obs-box{background:var(--amber-light);border:0.5px solid #F0D08A;border-radius:8px;padding:10px 14px;margin-top:10px;font-size:13px;color:var(--amber)}
+  .badge{font-size:11px;font-weight:500;padding:3px 10px;border-radius:20px;display:inline-block}
+  .badge-green{background:var(--green-light);color:var(--green-dark)}
+  .badge-blue{background:var(--blue-light);color:var(--blue-dark)}
+  .badge-amber{background:var(--amber-light);color:var(--amber)}
+  .badge-purple{background:var(--purple-light);color:var(--purple)}
+  .wa-strip{background:var(--surface);border:0.5px solid var(--border);border-radius:14px;padding:1rem 1.25rem;display:flex;align-items:center;gap:14px}
+  .wa-ico{width:38px;height:38px;border-radius:50%;background:var(--green-light);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .wa-text p{font-size:14px;font-weight:500}.wa-text span{font-size:12px;color:var(--text2)}
+  .wa-link{margin-left:auto;font-family:'Inter',sans-serif;font-size:13px;font-weight:500;padding:7px 16px;border-radius:8px;border:0.5px solid var(--green);background:transparent;color:var(--green-dark);cursor:pointer;text-decoration:none;white-space:nowrap;transition:.15s}
+  .wa-link:hover{background:var(--green-light)}
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{font-size:11px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;padding:8px 12px;text-align:left;border-bottom:0.5px solid var(--border)}
+  td{padding:9px 12px;border-bottom:0.5px solid var(--border);color:var(--text2);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:var(--bg)}
+  td.num{font-family:'Sora',sans-serif;font-weight:700;color:var(--text);font-size:14px}
+  .actions{display:flex;gap:5px;flex-wrap:wrap}
+  .login-wrap{max-width:360px;margin:3rem auto}
+  .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;align-items:center;justify-content:center;padding:1rem}
+  .modal-bg.open{display:flex}
+  .modal{background:var(--surface);border-radius:16px;border:0.5px solid var(--border);padding:1.75rem;width:100%;max-width:520px;max-height:90vh;overflow-y:auto}
+  .modal h2{font-family:'Sora',sans-serif;font-size:17px;font-weight:600;margin-bottom:1.25rem}
+  .modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:1.5rem;flex-wrap:wrap}
+  .tabs{display:flex;gap:4px;background:var(--bg);border-radius:10px;padding:4px;margin-bottom:1.5rem;border:0.5px solid var(--border)}
+  .tab{flex:1;font-family:'Inter',sans-serif;font-size:13px;font-weight:500;padding:7px;border-radius:7px;border:none;background:transparent;color:var(--text2);cursor:pointer;transition:.15s;text-align:center}
+  .tab.active{background:var(--surface);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:1.5rem}
+  .stat-card{border-radius:10px;padding:14px 16px}
+  .prog-wrap{margin-top:10px}
+  .prog-label{display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:5px}
+  .prog-bar{height:6px;background:var(--border);border-radius:4px;overflow:hidden}
+  .prog-fill{height:100%;border-radius:4px;background:var(--blue);transition:width .4s}
+  .hist-item{margin-bottom:12px;padding-left:14px;border-left:2px solid var(--border)}
+  .hist-info{font-size:13px;color:var(--text2)}.hist-info strong{color:var(--text);font-weight:500}
+  .hist-date{font-size:11px;color:var(--text3);margin-top:2px}
+  #toast{position:fixed;bottom:24px;right:24px;background:#1A1A18;color:#fff;font-size:13px;padding:10px 18px;border-radius:10px;z-index:999;display:none}
+  @media(max-width:580px){
+    nav{padding:0 1rem}
+    .form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:1}
+    .wa-strip{flex-wrap:wrap}.wa-link{margin-left:0;width:100%;text-align:center;justify-content:center}
+    .hero h1{font-size:21px}
+    .tabs .tab{font-size:11px;padding:6px 3px}
+    .actions{gap:3px}
+  }
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<nav>
+  <div class="brand">Pedidos<span>.</span>Track</div>
+  <div class="nav-links">
+    <button class="nav-btn active" id="btnCliente" onclick="showPage('cliente')">Consultar Pedido</button>
+    <button class="nav-btn" id="btnAdmin" onclick="goAdmin()">Painel Admin</button>
+  </div>
+</nav>
+
+<!-- CLIENTE -->
+<div class="page active" id="page-cliente">
+  <div class="container">
+    <div class="hero">
+      <h1>Acompanhe seu pedido</h1>
+      <p>Digite o numero do pedido para ver o status atual em tempo real.</p>
+    </div>
+    <div class="card">
+      <label class="lbl">Numero do pedido</label>
+      <div class="input-row">
+        <input type="text" id="numPedido" placeholder="Ex: 320" maxlength="12" onkeydown="if(event.key==='Enter')consultarPedido()" autofocus/>
+        <button class="btn btn-primary" onclick="consultarPedido()">Consultar</button>
+      </div>
+    </div>
+    <div class="alert alert-error" id="alertNotFound">Pedido nao encontrado. Verifique o numero e tente novamente.</div>
+    <div class="card" id="resultadoCard" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.25rem;padding-bottom:1rem;border-bottom:0.5px solid var(--border)">
+        <div>
+          <div style="font-family:'Sora',sans-serif;font-size:20px;font-weight:700" id="res-num"></div>
+          <div style="font-size:12px;color:var(--text3);margin-top:3px" id="res-data-criacao"></div>
+        </div>
+        <div id="res-badge"></div>
+      </div>
+      <div class="prog-wrap">
+        <div class="prog-label">
+          <span style="font-size:12px;color:var(--text2)">Progresso</span>
+          <span id="res-prog-pct" style="font-size:12px;color:var(--blue);font-weight:500"></span>
+        </div>
+        <div class="prog-bar"><div class="prog-fill" id="res-prog-fill"></div></div>
+      </div>
+      <div id="res-obs-box"></div>
+      <div style="margin-top:1.25rem">
+        <div class="timeline" id="res-timeline"></div>
+      </div>
+    </div>
+    <div class="wa-strip">
+      <div class="wa-ico">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="#1D9E75"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.127.558 4.126 1.533 5.861L.057 23.571a.75.75 0 00.921.921l5.71-1.476A11.945 11.945 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.75a9.693 9.693 0 01-4.953-1.357l-.355-.211-3.688.952.972-3.587-.232-.369A9.695 9.695 0 012.25 12C2.25 6.615 6.615 2.25 12 2.25S21.75 6.615 21.75 12 17.385 21.75 12 21.75z"/></svg>
+      </div>
+      <div class="wa-text">
+        <p>Precisa de ajuda?</p>
+        <span>Nossa equipe responde rapidamente</span>
+      </div>
+      <a class="wa-link" href="https://wa.me/5511937412738" target="_blank">Falar no WhatsApp</a>
+    </div>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div class="page" id="page-login">
+  <div class="login-wrap">
+    <div class="card">
+      <div style="text-align:center;margin-bottom:1.5rem">
+        <div style="width:48px;height:48px;background:var(--blue-light);border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#185FA5" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <h2 style="font-family:'Sora',sans-serif;font-size:18px;font-weight:600">Acesso Restrito</h2>
+        <p style="font-size:13px;color:var(--text2);margin-top:4px">Painel administrativo</p>
+      </div>
+      <div class="alert alert-error" id="loginError">Senha incorreta. Tente novamente.</div>
+      <div class="form-row">
+        <label class="lbl">Senha</label>
+        <input type="password" id="loginSenha" placeholder="Digite a senha" onkeydown="if(event.key==='Enter')fazerLogin()"/>
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="fazerLogin()">Entrar</button>
+      <p style="text-align:center;font-size:12px;color:var(--text3);margin-top:14px">Senha padrao: <strong>admin123</strong></p>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div class="page" id="page-admin">
+  <div class="wide">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;flex-wrap:wrap;gap:12px">
+      <div>
+        <h1 style="font-family:'Sora',sans-serif;font-size:21px;font-weight:700">Painel Administrativo</h1>
+        <p style="font-size:13px;color:var(--text2);margin-top:2px">Gerencie todos os pedidos</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-green" onclick="abrirModalNovo()">+ Novo Pedido</button>
+        <button class="btn btn-secondary" onclick="exportarCSV()">Exportar CSV</button>
+        <button class="btn btn-secondary" onclick="abrirModalSenha()">Alterar Senha</button>
+        <button class="btn btn-secondary" onclick="sairAdmin()">Sair</button>
+      </div>
+    </div>
+    <div class="stats-grid" id="statsGrid"></div>
+    <div class="tabs">
+      <button class="tab active" id="tab-todos" onclick="setTab('todos')">Todos</button>
+      <button class="tab" id="tab-prod" onclick="setTab('prod')">Em Producao</button>
+      <button class="tab" id="tab-post" onclick="setTab('post')">Postados</button>
+      <button class="tab" id="tab-aguard" onclick="setTab('aguard')">Aguardando</button>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <div style="padding:1rem 1.25rem;border-bottom:0.5px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <span style="font-size:14px;font-weight:500" id="tableTitle">Todos os Pedidos</span>
+        <input type="text" id="filtro" placeholder="Buscar por numero ou observacao..." style="width:260px;height:36px;font-size:13px" oninput="renderTabela()"/>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Pedido</th>
+              <th>Status Atual</th>
+              <th>Transportadora</th>
+              <th>Nota Fiscal</th>
+              <th>Obs.</th>
+              <th>Criado em</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tbodyPedidos"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PEDIDO -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2 id="modalTitulo">Novo Pedido</h2>
+    <div class="form-grid">
+      <div>
+        <label class="lbl">Numero do Pedido *</label>
+        <input type="text" id="f-num" placeholder="Ex: 320"/>
+      </div>
+      <div>
+        <label class="lbl">Status Atual *</label>
+        <select id="f-status" onchange="toggleTranspFields()"></select>
+      </div>
+      <div class="full" id="f-transp-row" style="display:none">
+        <label class="lbl">Transportadora *</label>
+        <input type="text" id="f-transp" placeholder="Nome da transportadora"/>
+      </div>
+      <div class="full" id="f-nf-row" style="display:none">
+        <label class="lbl">Numero da Nota Fiscal *</label>
+        <input type="text" id="f-nf" placeholder="Ex: NF-e 000.123.456"/>
+      </div>
+      <div class="full">
+        <label class="lbl">Observacao (visivel ao cliente)</label>
+        <textarea id="f-obs" placeholder="Ex: Aguardando aprovacao de cor..."></textarea>
+      </div>
+    </div>
+    <div class="alert alert-error" id="modalAlert">Preencha os campos obrigatorios.</div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="fecharModal('modalBg')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarPedido()">Salvar Pedido</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL HISTORICO -->
+<div class="modal-bg" id="modalHist">
+  <div class="modal">
+    <h2>Historico do Pedido <span id="histNum" style="color:var(--blue)"></span></h2>
+    <div id="histBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="fecharModal('modalHist')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SENHA -->
+<div class="modal-bg" id="modalSenha">
+  <div class="modal">
+    <h2>Alterar Senha de Acesso</h2>
+    <div class="form-row">
+      <label class="lbl">Senha Atual</label>
+      <input type="password" id="s-atual" placeholder="Senha atual"/>
+    </div>
+    <div class="form-row">
+      <label class="lbl">Nova Senha</label>
+      <input type="password" id="s-nova" placeholder="Nova senha (min. 6 caracteres)"/>
+    </div>
+    <div class="form-row">
+      <label class="lbl">Confirmar Nova Senha</label>
+      <input type="password" id="s-conf" placeholder="Repita a nova senha"/>
+    </div>
+    <div class="alert alert-error" id="senhaAlert">Erro ao alterar senha.</div>
+    <div class="alert alert-success" id="senhaOk">Senha alterada com sucesso!</div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="fecharModal('modalSenha')">Cancelar</button>
+      <button class="btn btn-primary" onclick="alterarSenha()">Alterar Senha</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL AVANCAR -->
+<div class="modal-bg" id="modalAvancar">
+  <div class="modal" style="max-width:420px">
+    <h2>Avancar Status &mdash; <span id="avancar-num" style="color:var(--blue)"></span></h2>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:8px">Status atual: <strong id="avancar-atual"></strong></p>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:1.25rem">Proximo: <strong id="avancar-prox" style="color:var(--green-dark)"></strong></p>
+    <div id="avancar-transp-area" style="display:none">
+      <div class="form-row">
+        <label class="lbl">Transportadora *</label>
+        <input type="text" id="av-transp" placeholder="Nome da transportadora"/>
+      </div>
+      <div class="form-row">
+        <label class="lbl">Nota Fiscal *</label>
+        <input type="text" id="av-nf" placeholder="NF-e 000.123.456"/>
+      </div>
+    </div>
+    <div class="alert alert-error" id="avancarAlert">Preencha transportadora e NF.</div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="fecharModal('modalAvancar')">Cancelar</button>
+      <button class="btn btn-green" onclick="confirmarAvancar()">Confirmar Avanco</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SENHA_KEY='pt_senha';
+const PEDIDOS_KEY='pedidos_track';
+function getSenha(){return localStorage.getItem(SENHA_KEY)||'admin123';}
+function setSenha(s){localStorage.setItem(SENHA_KEY,s);}
+
+const STATUSES=[
+  "Pedido Realizado",
+  "Aguardando Materia Prima",
+  "Pedido Iniciado em Fabrica",
+  "Pedido em Usinagem",
+  "Pedido em Montagem",
+  "Pedido em Soldagem",
+  "Pedido Finalizado",
+  "Material em Embalagem",
+  "Aguardando Transportadora",
+  "Material Postado"
+];
+
+function loadPedidos(){try{return JSON.parse(localStorage.getItem(PEDIDOS_KEY)||'{}')}catch(e){return {}}}
+function savePedidos(obj){localStorage.setItem(PEDIDOS_KEY,JSON.stringify(obj))}
+
+if(!localStorage.getItem(PEDIDOS_KEY)){
+  const hoje=new Date().toISOString();
+  savePedidos({
+    "320":{statusIndex:4,transportadora:'',nf:'',obs:'',createdAt:hoje,history:[{status:0,date:hoje},{status:1,date:hoje},{status:2,date:hoje},{status:3,date:hoje},{status:4,date:hoje}]},
+    "321":{statusIndex:9,transportadora:'Jadlog',nf:'NF-e 000.123.456',obs:'',createdAt:hoje,history:[...Array(10)].map((_,i)=>({status:i,date:hoje}))},
+    "322":{statusIndex:1,transportadora:'',nf:'',obs:'Aguardando aprovacao do cliente.',createdAt:hoje,history:[{status:0,date:hoje},{status:1,date:hoje}]}
+  });
+}
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  if(id==='cliente')document.getElementById('btnCliente').classList.add('active');
+  if(id==='admin')document.getElementById('btnAdmin').classList.add('active');
+}
+function goAdmin(){
+  if(sessionStorage.getItem('admin_ok')==='1'){showPage('admin');renderAdmin();}
+  else showPage('login');
+}
+function sairAdmin(){sessionStorage.removeItem('admin_ok');showPage('cliente');}
+
+function fazerLogin(){
+  const s=document.getElementById('loginSenha').value;
+  const err=document.getElementById('loginError');
+  if(s===getSenha()){
+    err.style.display='none';
+    sessionStorage.setItem('admin_ok','1');
+    document.getElementById('loginSenha').value='';
+    showPage('admin');renderAdmin();
+  }else{err.style.display='block';document.getElementById('loginSenha').select();}
+}
+
+let toastTimer;
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.style.display='block';
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.style.display='none',2800);
+}
+
+function fecharModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-bg').forEach(bg=>{
+  bg.addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');});
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape')document.querySelectorAll('.modal-bg.open').forEach(m=>m.classList.remove('open'));
+});
+
+function consultarPedido(){
+  const val=document.getElementById('numPedido').value.trim();
+  document.getElementById('resultadoCard').style.display='none';
+  document.getElementById('alertNotFound').style.display='none';
+  if(!val)return;
+  const p=loadPedidos()[val];
+  if(!p){document.getElementById('alertNotFound').style.display='block';return;}
+  renderResultado(val,p);
+}
+
+function formatDate(iso){
+  if(!iso)return '';
+  try{const d=new Date(iso);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+  catch(e){return '';}
+}
+
+function escHtml(str){
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function renderResultado(num,p){
+  const si=p.statusIndex;
+  document.getElementById('res-num').textContent='Pedido #'+num;
+  document.getElementById('res-data-criacao').textContent=p.createdAt?'Criado em '+formatDate(p.createdAt):'';
+  const badge=document.getElementById('res-badge');
+  badge.className='badge '+(si===9?'badge-blue':si>=7?'badge-amber':si>=1?'badge-green':'badge-purple');
+  badge.textContent=STATUSES[si];
+  const pct=Math.round((si/(STATUSES.length-1))*100);
+  document.getElementById('res-prog-pct').textContent=pct+'%';
+  document.getElementById('res-prog-fill').style.width=pct+'%';
+  const obsBox=document.getElementById('res-obs-box');
+  obsBox.innerHTML=p.obs&&p.obs.trim()?`<div class="obs-box">Observacao: <strong>${escHtml(p.obs)}</strong></div>`:'';
+  const tl=document.getElementById('res-timeline');
+  tl.innerHTML='';
+  STATUSES.forEach((s,i)=>{
+    const isDone=i<si,isActive=i===si,isLast=i===STATUSES.length-1;
+    const histEntry=p.history?p.history.find(h=>h.status===i):null;
+    const div=document.createElement('div');div.className='step';
+    let extra='';
+    if(isActive&&i===9&&p.transportadora){
+      extra=`<div class="posted-box">Transportadora: <strong>${escHtml(p.transportadora)}</strong><br>Nota Fiscal: <strong>${escHtml(p.nf||'&mdash;')}</strong></div>`;
+    }else if(isActive){
+      extra=`<div class="step-sub active">Status atual</div>`;
+    }
+    if((isDone||isActive)&&histEntry){
+      extra+=`<div class="step-date">${formatDate(histEntry.date)}</div>`;
+    }
+    div.innerHTML=`
+      <div class="step-left">
+        <div class="dot ${isDone?'done':isActive?'active':''}"></div>
+        ${!isLast?`<div class="line ${isDone?'done':''}"></div>`:''}
+      </div>
+      <div class="step-right">
+        <div class="step-label ${isActive?'active':isDone?'done':''}">${s}</div>
+        ${extra}
+      </div>`;
+    tl.appendChild(div);
+  });
+  document.getElementById('resultadoCard').style.display='block';
+}
+
+function renderStats(pedidos){
+  const all=Object.values(pedidos);
+  document.getElementById('statsGrid').innerHTML=[
+    ['Total de Pedidos',all.length,'#E6F1FB','#185FA5'],
+    ['Em Producao',all.filter(p=>p.statusIndex>0&&p.statusIndex<9).length,'#EAF3DE','#3B6D11'],
+    ['Postados',all.filter(p=>p.statusIndex===9).length,'#E1F5EE','#0F6E56'],
+    ['Aguardando',all.filter(p=>p.statusIndex===0).length,'#FAEEDA','#854F0B'],
+  ].map(([l,v,bg,c])=>`<div class="stat-card" style="background:${bg}"><div style="font-size:11px;font-weight:500;color:${c};text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">${l}</div><div style="font-family:'Sora',sans-serif;font-size:28px;font-weight:700;color:${c}">${v}</div></div>`).join('');
+}
+
+let tabAtual='todos';
+function setTab(t){
+  tabAtual=t;
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  document.getElementById('tableTitle').textContent={todos:'Todos os Pedidos',prod:'Em Producao',post:'Postados',aguard:'Aguardando'}[t];
+  renderTabela();
+}
+
+function renderAdmin(){const p=loadPedidos();renderStats(p);renderTabela();}
+
+function renderTabela(){
+  const pedidos=loadPedidos();
+  const filtro=document.getElementById('filtro').value.toLowerCase();
+  let entries=Object.entries(pedidos).filter(([k,p])=>k.toLowerCase().includes(filtro)||(p.obs||'').toLowerCase().includes(filtro));
+  if(tabAtual==='prod')entries=entries.filter(([,p])=>p.statusIndex>0&&p.statusIndex<9);
+  else if(tabAtual==='post')entries=entries.filter(([,p])=>p.statusIndex===9);
+  else if(tabAtual==='aguard')entries=entries.filter(([,p])=>p.statusIndex===0);
+  entries.sort((a,b)=>Number(b[0])-Number(a[0]));
+  const tbody=document.getElementById('tbodyPedidos');
+  if(!entries.length){tbody.innerHTML=`<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:2rem">Nenhum pedido encontrado</td></tr>`;return;}
+  tbody.innerHTML=entries.map(([num,p])=>{
+    const si=p.statusIndex;
+    const bCls=si===9?'badge-blue':si>=7?'badge-amber':si>=1?'badge-green':'badge-purple';
+    const temProx=si<STATUSES.length-1;
+    const obsShort=p.obs?escHtml(p.obs.substring(0,28))+(p.obs.length>28?'...':''):'&mdash;';
+    return `<tr>
+      <td class="num">#${num}</td>
+      <td><span class="badge ${bCls}">${STATUSES[si]}</span></td>
+      <td>${escHtml(p.transportadora||'&mdash;')}</td>
+      <td>${escHtml(p.nf||'&mdash;')}</td>
+      <td title="${escHtml(p.obs||'')}">${obsShort}</td>
+      <td style="white-space:nowrap">${p.createdAt?formatDate(p.createdAt).split(',')[0]:'&mdash;'}</td>
+      <td><div class="actions">
+        ${temProx?`<button class="btn btn-green btn-sm" onclick="abrirModalAvancar('${num}')">Avancar</button>`:'<span class="badge badge-blue" style="font-size:10px">Concluido</span>'}
+        <button class="btn btn-secondary btn-sm" onclick="editarPedido('${num}')">Editar</button>
+        <button class="btn btn-secondary btn-sm" onclick="verHistorico('${num}')">Hist.</button>
+        <button class="btn btn-danger btn-sm" onclick="excluirPedido('${num}')">Excluir</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+let modoEdicao=null;
+function popularSelect(){
+  document.getElementById('f-status').innerHTML=STATUSES.map((s,i)=>`<option value="${i}">${s}</option>`).join('');
+}
+function toggleTranspFields(){
+  const show=parseInt(document.getElementById('f-status').value)===9;
+  document.getElementById('f-transp-row').style.display=show?'block':'none';
+  document.getElementById('f-nf-row').style.display=show?'block':'none';
+}
+function abrirModalNovo(){
+  modoEdicao=null;
+  document.getElementById('modalTitulo').textContent='Novo Pedido';
+  document.getElementById('f-num').value='';
+  document.getElementById('f-num').disabled=false;
+  popularSelect();
+  ['f-transp','f-nf','f-obs'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('modalAlert').style.display='none';
+  toggleTranspFields();
+  document.getElementById('modalBg').classList.add('open');
+  setTimeout(()=>document.getElementById('f-num').focus(),100);
+}
+function editarPedido(num){
+  const p=loadPedidos()[num];modoEdicao=num;
+  document.getElementById('modalTitulo').textContent='Editar Pedido #'+num;
+  document.getElementById('f-num').value=num;
+  document.getElementById('f-num').disabled=true;
+  popularSelect();
+  document.getElementById('f-status').value=p.statusIndex;
+  document.getElementById('f-transp').value=p.transportadora||'';
+  document.getElementById('f-nf').value=p.nf||'';
+  document.getElementById('f-obs').value=p.obs||'';
+  document.getElementById('modalAlert').style.display='none';
+  toggleTranspFields();
+  document.getElementById('modalBg').classList.add('open');
+}
+function salvarPedido(){
+  const num=document.getElementById('f-num').value.trim();
+  const si=parseInt(document.getElementById('f-status').value);
+  const transp=document.getElementById('f-transp').value.trim();
+  const nf=document.getElementById('f-nf').value.trim();
+  const obs=document.getElementById('f-obs').value.trim();
+  const alertEl=document.getElementById('modalAlert');
+  if(!num){alertEl.style.display='block';alertEl.textContent='Informe o numero do pedido.';return;}
+  if(si===9&&(!transp||!nf)){alertEl.style.display='block';alertEl.textContent='Informe transportadora e NF para "Material Postado".';return;}
+  const pedidos=loadPedidos();
+  if(!modoEdicao&&pedidos[num]){alertEl.style.display='block';alertEl.textContent='Ja existe um pedido com esse numero.';return;}
+  alertEl.style.display='none';
+  const now=new Date().toISOString();
+  if(modoEdicao){
+    const old=pedidos[num];
+    const hist=old.history||[];
+    if(old.statusIndex!==si)hist.push({status:si,date:now});
+    pedidos[num]={...old,statusIndex:si,transportadora:transp,nf:nf,obs:obs,history:hist};
+  }else{
+    const hist=[{status:0,date:now}];
+    for(let i=1;i<=si;i++)hist.push({status:i,date:now});
+    pedidos[num]={statusIndex:si,transportadora:transp,nf:nf,obs:obs,createdAt:now,history:hist};
+  }
+  savePedidos(pedidos);fecharModal('modalBg');renderAdmin();
+  toast(modoEdicao?'Pedido #'+num+' atualizado!':'Pedido #'+num+' criado com sucesso!');
+}
+
+let avancarNumAtual=null;
+function abrirModalAvancar(num){
+  const p=loadPedidos()[num];avancarNumAtual=num;
+  const proxSi=p.statusIndex+1;
+  document.getElementById('avancar-num').textContent='#'+num;
+  document.getElementById('avancar-atual').textContent=STATUSES[p.statusIndex];
+  document.getElementById('avancar-prox').textContent=STATUSES[proxSi];
+  document.getElementById('av-transp').value=p.transportadora||'';
+  document.getElementById('av-nf').value=p.nf||'';
+  document.getElementById('avancarAlert').style.display='none';
+  document.getElementById('avancar-transp-area').style.display=proxSi===9?'block':'none';
+  document.getElementById('modalAvancar').classList.add('open');
+}
+function confirmarAvancar(){
+  const pedidos=loadPedidos();const p=pedidos[avancarNumAtual];
+  const proxSi=p.statusIndex+1;
+  const transp=document.getElementById('av-transp').value.trim();
+  const nf=document.getElementById('av-nf').value.trim();
+  if(proxSi===9&&(!transp||!nf)){document.getElementById('avancarAlert').style.display='block';return;}
+  document.getElementById('avancarAlert').style.display='none';
+  const now=new Date().toISOString();
+  const hist=p.history||[];
+  hist.push({status:proxSi,date:now});
+  pedidos[avancarNumAtual]={...p,statusIndex:proxSi,transportadora:transp||p.transportadora,nf:nf||p.nf,history:hist};
+  savePedidos(pedidos);fecharModal('modalAvancar');renderAdmin();
+  toast('Pedido #'+avancarNumAtual+' avancado para: '+STATUSES[proxSi]);
+}
+
+function verHistorico(num){
+  const p=loadPedidos()[num];
+  document.getElementById('histNum').textContent='#'+num;
+  const hist=p.history||[];
+  document.getElementById('histBody').innerHTML=!hist.length
+    ?'<p style="color:var(--text3);font-size:13px">Sem historico registrado.</p>'
+    :`<div>${[...hist].reverse().map(h=>`<div class="hist-item"><div class="hist-info"><strong>${STATUSES[h.status]||'Status '+h.status}</strong></div><div class="hist-date">${formatDate(h.date)}</div></div>`).join('')}</div>`;
+  document.getElementById('modalHist').classList.add('open');
+}
+
+function excluirPedido(num){
+  if(!confirm('Excluir o pedido #'+num+'?'))return;
+  const pedidos=loadPedidos();delete pedidos[num];savePedidos(pedidos);renderAdmin();
+  toast('Pedido #'+num+' excluido.');
+}
+
+function abrirModalSenha(){
+  ['s-atual','s-nova','s-conf'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('senhaAlert').style.display='none';
+  document.getElementById('senhaOk').style.display='none';
+  document.getElementById('modalSenha').classList.add('open');
+}
+function alterarSenha(){
+  const atual=document.getElementById('s-atual').value;
+  const nova=document.getElementById('s-nova').value;
+  const conf=document.getElementById('s-conf').value;
+  const alertEl=document.getElementById('senhaAlert');
+  const okEl=document.getElementById('senhaOk');
+  alertEl.style.display='none';okEl.style.display='none';
+  if(atual!==getSenha()){alertEl.style.display='block';alertEl.textContent='Senha atual incorreta.';return;}
+  if(nova.length<6){alertEl.style.display='block';alertEl.textContent='A nova senha deve ter pelo menos 6 caracteres.';return;}
+  if(nova!==conf){alertEl.style.display='block';alertEl.textContent='A confirmacao da senha nao confere.';return;}
+  setSenha(nova);okEl.style.display='block';
+  setTimeout(()=>fecharModal('modalSenha'),1800);
+  toast('Senha alterada com sucesso!');
+}
+
+function exportarCSV(){
+  const pedidos=loadPedidos();
+  const header='Pedido,Status,Transportadora,Nota Fiscal,Observacao,Criado Em\n';
+  const rows=Object.entries(pedidos).map(([num,p])=>
+    [num,`"${STATUSES[p.statusIndex]}"`,`"${p.transportadora||''}"`,`"${p.nf||''}"`,
+     `"${(p.obs||'').replace(/"/g,'""')}"`,p.createdAt?formatDate(p.createdAt):''].join(',')
+  ).join('\n');
+  const blob=new Blob(['\ufeff'+header+rows],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='pedidos_'+new Date().toISOString().split('T')[0]+'.csv';
+  a.click();URL.revokeObjectURL(url);
+  toast('CSV exportado com sucesso!');
+}
+</script>
+</body>
+</html>
